@@ -1,0 +1,100 @@
+import { k } from "./kaplayLoader.js";
+import { sensorHub, connectSensor } from "./connectSensor.js";
+import { distanceGame } from "./minigame/distanceGame.js";
+import { lightGame } from "./minigame/lightGame.js";
+import { soundGame } from "./minigame/soundGame.js";
+
+export function gameScene(){
+
+    const game = k.add([k.timer()]);
+
+    let gamePick = (Math.floor(Math.random() * 3) + 1);
+
+    k.debug.log(gamePick);
+
+    const infoText = game.add([
+        k.text("Menunggu data sensor...", { size: 22 }),
+        k.pos(20, 20),
+    ]);
+
+    switch (gamePick) {
+        case 1:
+            distanceGame(game);
+            break;
+        
+        case 2:
+            lightGame(game);
+            break;
+    
+        default:
+            soundGame(game);
+            break;
+    }
+    
+    // --- UI ALERT DISCONNECT (Tersembunyi saat normal) ---
+    const alertBox = k.add([
+        k.rect(k.width() * 0.8, 180, { radius: 12 }),
+        k.pos(k.center()),
+        k.anchor("center"),
+        k.color(180, 30, 30),
+        k.outline(4, k.rgb(255, 255, 255)),
+        k.z(100), // Selalu di lapisan paling depan
+    ]);
+    alertBox.hidden = true;
+    
+    const alertText = alertBox.add([
+        k.text("PERINGATAN: SENSOR DISCONNECT!", { size: 22, align: "center", width: k.width() * 0.75 }),
+        k.pos(0, -30),
+        k.anchor("center"),
+    ]);
+    
+    const reconnectBtn = alertBox.add([
+        k.text("[ Klik di sini untuk Reconnect ]", { size: 20 }),
+        k.pos(0, 45),
+        k.anchor("center"),
+        k.color(255, 230, 100),
+        k.area(),
+    ]);
+    
+    reconnectBtn.onClick(async () => {
+        if (!sensorHub.isConnected) {
+            reconnectBtn.text = "Menghubungkan ulang...";
+            const ok = await connectSensor();
+            if (ok) {
+                alertBox.hidden = true;
+                reconnectBtn.text = "[ Klik di sini untuk Reconnect ]";
+            } else {
+                reconnectBtn.text = "Gagal! Klik lagi untuk Reconnect";
+            }
+        }
+    });
+    
+    // --- GAME LOOP ---
+    k.onUpdate(() => {
+        // Cek apakah ESP8266 berhenti mengirim data > 1.5 detik (Watchdog)
+        if (sensorHub.isConnected && Date.now() - sensorHub.lastDataTime > 1500) {
+            sensorHub.isConnected = false;
+            sensorHub.disconnectReason = "Tidak ada data dari ESP8266 (> 1.5 detik).";
+        }
+    
+        // Tampilkan atau sembunyikan alert sesuai status koneksi
+        if (!sensorHub.isConnected) {
+            alertBox.hidden = false;
+            alertText.text = `SENSOR DISCONNECT!\n${sensorHub.disconnectReason}`;
+            return; // Hentikan pergerakan game selama sensor terputus
+        } else {
+            alertBox.hidden = true;
+        }
+    
+        // Logika game normal saat terhubung
+        infoText.text = `Distance: ${sensorHub.data.distance} cm\nLight: ${sensorHub.data.light}\nSound: ${sensorHub.data.sound}`;
+    
+        if(k.isKeyPressed("enter")){
+            k.go("game")
+        }
+
+        if (k.isKeyPressed("space")){
+            game.paused = !game.paused
+        }
+    });
+}
