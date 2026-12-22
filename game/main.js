@@ -12,6 +12,8 @@ k.scene("menu", () => {
         k.area(),
     ]);
 
+    
+
     button.onClick(async () => {
         button.text = "Menghubungkan...";
         const berhasil = await connectSensor();

@@ -4,9 +4,19 @@ import { distanceGame } from "./minigame/distanceGame.js";
 import { lightGame } from "./minigame/lightGame.js";
 import { soundGame } from "./minigame/soundGame.js";
 
+const compliment = [
+    "Good job!",
+    "Nice one!",
+    "Not bad!",
+    "Great!"
+]
+
 export function gameScene(){
 
-    const game = k.add([k.timer()]);
+    const game = k.add([
+        k.timer(),
+        k.state("playing", ["playing", "cleared"])
+    ]);
 
     let gamePick = (Math.floor(Math.random() * 3) + 1);
 
@@ -15,7 +25,21 @@ export function gameScene(){
     const infoText = game.add([
         k.text("Menunggu data sensor...", { size: 22 }),
         k.pos(20, 20),
+        
     ]);
+    
+    const commandText = game.add([
+        k.text("Waiting command...", {align: "center"}),
+        k.anchor("center"),
+        k.pos(k.center().x, k.center().y - 200),
+        "command-text",
+    ])
+
+    const counterText = game.add([
+        k.text("", {align: "right"}),
+        k.pos(20, k.center().y + 200),
+        "counter-text"
+    ])
 
     switch (gamePick) {
         case 1:
@@ -30,6 +54,7 @@ export function gameScene(){
             soundGame(game);
             break;
     }
+
     
     // --- UI ALERT DISCONNECT (Tersembunyi saat normal) ---
     const alertBox = k.add([
@@ -68,7 +93,20 @@ export function gameScene(){
             }
         }
     });
+
+    let myTimer;
     
+    game.onStateEnter("cleared", () => {
+        myTimer = game.wait(5, () => {
+            k.go("game")
+        })
+        commandText.text = compliment[Math.floor(Math.random() * compliment.length)]
+    })
+
+    game.onStateUpdate("cleared", () => {
+        counterText.text = String(Math.floor(myTimer.timeLeft) + 1)
+    })
+
     // --- GAME LOOP ---
     k.onUpdate(() => {
         // Cek apakah ESP8266 berhenti mengirim data > 1.5 detik (Watchdog)
