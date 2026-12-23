@@ -6,8 +6,8 @@ export const k = kaplay({
     crisp: true,
 });
 
-await k.loadSprite("candle", "./assets/candle.png");
-await k.loadSprite("fire", "./assets/fire_spritesheet.png", {
+k.loadSprite("candle", "./assets/candle.png");
+k.loadSprite("fire", "./assets/fire_spritesheet.png", {
     sliceX: 3,
     anims: {
         default: {from: 0, to: 2, speed: 8, loop: true}

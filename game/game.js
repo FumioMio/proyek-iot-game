@@ -3,6 +3,7 @@ import { sensorHub, connectSensor } from "./connectSensor.js";
 import { distanceGame } from "./minigame/distanceGame.js";
 import { lightGame } from "./minigame/lightGame.js";
 import { soundGame } from "./minigame/soundGame.js";
+import { distanceGame2 } from "./minigame/distanceGame_2.js";
 
 const compliment = [
     "Good job!",
@@ -11,34 +12,44 @@ const compliment = [
     "Great!"
 ]
 
+const insult = [
+    "You failed!",
+    "Try harder!",
+    "Seriously?"
+]
+
 export function gameScene(){
 
     const game = k.add([
         k.timer(),
-        k.state("playing", ["playing", "cleared"])
+        k.state("playing", ["playing", "cleared", "failed"])
     ]);
 
-    let gamePick = (Math.floor(Math.random() * 3) + 1);
+    const randPick = (Math.floor(Math.random() * 4) + 1);
 
-    k.debug.log(gamePick);
+    let gamePick = 2;
+
+    //k.debug.log(gamePick);
 
     const infoText = game.add([
         k.text("Menunggu data sensor...", { size: 22 }),
         k.pos(20, 20),
-        
+        k.z(10)
     ]);
     
     const commandText = game.add([
         k.text("Waiting command...", {align: "center"}),
         k.anchor("center"),
-        k.pos(k.center().x, k.center().y - 200),
+        k.pos(k.center().x, k.center().y - 250),
         "command-text",
+        k.z(10)
     ])
 
     const counterText = game.add([
         k.text("", {align: "right"}),
         k.pos(20, k.center().y + 200),
-        "counter-text"
+        "counter-text",
+        k.z(10)
     ])
 
     switch (gamePick) {
@@ -49,9 +60,13 @@ export function gameScene(){
         case 2:
             lightGame(game);
             break;
+        
+        case 3:
+            soundGame(game);
+            break;
     
         default:
-            soundGame(game);
+            distanceGame2(game);
             break;
     }
 
@@ -99,12 +114,15 @@ export function gameScene(){
     game.onStateEnter("cleared", () => {
         myTimer = game.wait(5, () => {
             k.go("game")
-        })
-        commandText.text = compliment[Math.floor(Math.random() * compliment.length)]
+        });
+        commandText.text = compliment[Math.floor(Math.random() * compliment.length)];
     })
 
-    game.onStateUpdate("cleared", () => {
-        counterText.text = String(Math.floor(myTimer.timeLeft) + 1)
+    game.onStateEnter("failed", () => {
+        myTimer = game.wait(5, () => {
+            k.go("game")
+        });
+        commandText.text = insult[Math.floor(Math.random() * insult.length)];
     })
 
     // --- GAME LOOP ---
@@ -133,6 +151,10 @@ export function gameScene(){
 
         if (k.isKeyPressed("space")){
             game.paused = !game.paused
+        }
+
+        if (game.state != "playing") {
+            counterText.text = String(Math.floor(myTimer.timeLeft) + 1);
         }
     });
 }
